@@ -1,0 +1,36 @@
+/// Dropula: a small shelf that floats where you call it. Leave files on it, copy them back out later.
+namespace dropula
+
+pub extern service Mac {
+    fn start() = "dropula_start"
+    /// Waits for the next event and writes it to `out`. Returns its length.
+    fn next(mut out: [u8]) -> u64 = "dropula_next"
+    /// The files to show, separated by NUL.
+    fn draw(files: [u8]) = "dropula_draw"
+    fn show() = "dropula_show"
+    fn hide() = "dropula_hide"
+}
+
+/// Longer than any event: macOS paths stop at 1024 bytes.
+priv const ROOM: u64 = 8192
+
+pub fn main() -> u8 {
+    provide { Mac } {
+        let shelf = Shelf.new()
+        let room: Vec<u8> = Vec.with_capacity(ROOM)
+        for _ in 0..ROOM { room.push(0) }
+        Mac.start()
+        loop {
+            let n = Mac.next(mut room.items.slice_mut(0, ROOM))
+            let event = try { std.text.from_utf8_slice(room.view_of()[0..n])? } catch { _ => "" }
+            for step in shelf.on(event) {
+                match step {
+                    .Draw => Mac.draw(std.bytes.of_str(std.text.join(shelf.files, "\0")))
+                    .Show => Mac.show()
+                    .Hide => Mac.hide()
+                    .Quit => return 0
+                }
+            }
+        }
+    }
+}

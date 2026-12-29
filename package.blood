@@ -1,0 +1,13 @@
+Package {
+    name: "dropula"
+    version: "0.1.0"
+    entry: "dropula.main"
+    ffi: Ffi {
+        symbols: ["dropula_start", "dropula_next", "dropula_draw", "dropula_show", "dropula_hide"]
+        macos: Link {
+            c_sources: ["native/dropula.m"]
+            c_flags: ["-fobjc-arc", "-Os"]
+            frameworks: ["AppKit", "QuartzCore", "ImageIO", "ServiceManagement"]
+        }
+    }
+}

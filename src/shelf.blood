@@ -1,0 +1,80 @@
+/// What is on the shelf, and what each event from the Mac does to it. It only holds paths: no file is
+/// ever moved, changed or deleted from here.
+namespace dropula
+
+/// What the window has to do next.
+@derive(Copy)
+pub enum Do { Draw, Show, Hide, Quit }
+
+pub struct Shelf {
+    pub files: Vec<str>
+    /// What was there before it was last closed.
+    priv last: Vec<str>
+    priv shake: Shake
+    priv visible: bool
+    /// Opened by a drag that has not dropped anything yet.
+    priv waiting: bool
+}
+
+pub fn Shelf.new() -> Shelf { Shelf { files: [], last: [], shake: Shake.new(), visible: false, waiting: false } }
+
+priv fn Shelf.open(mut s: Shelf) -> Vec<Do> {
+    s.visible = true
+    [Do.Draw, Do.Show]
+}
+
+priv fn Shelf.close(mut s: Shelf) -> Vec<Do> {
+    s.visible = false
+    s.waiting = false
+    if !s.files.is_empty() { s.last = s.files.clone() }
+    s.files.clear()
+    [Do.Draw, Do.Hide]
+}
+
+/// `event` is a word, then its values, separated by NUL: a file name can hold anything else.
+pub fn Shelf.on(mut s: Shelf, event: str) -> Vec<Do> {
+    let part = event.split("\0")
+    let value = if part.len() > 1 { part[1].clone() } else { "" }
+    match part[0] {
+        "press" => { s.shake = Shake.new(); [] }
+        // A file is being dragged in some other app: x, milliseconds, and 1 while Shift is held.
+        "move" => {
+            if part.len() < 4 { return [] }
+            let x = try { std.num.parse_i64(part[1])? } catch { _ => return [] }
+            let ms = try { std.num.parse_u64(part[2])? } catch { _ => return [] }
+            let shaken = s.shake.move_to(x, ms)
+            // Shift opens it once; a shake also brings an open shelf to the pointer.
+            if !shaken && (part[3] != "1" || s.visible) { return [] }
+            if !s.visible { s.waiting = true }
+            s.open()
+        }
+        // The button went up a moment ago. A shelf nobody used goes away.
+        "settle" => {
+            if s.waiting && s.files.is_empty() { return s.close() }
+            s.waiting = false
+            []
+        }
+        // Another app promised a file and is still writing it.
+        "promise" => { s.waiting = false; [] }
+        "add" => {
+            if value.is_empty() || s.files.contains(value) { return [] }
+            s.files.push(value)
+            s.waiting = false
+            [Do.Draw]
+        }
+        "remove" => {
+            let left: Vec<str> = []
+            for f in s.files { if f != value { left.push(f.clone()) } }
+            s.files = left
+            [Do.Draw]
+        }
+        "close" => s.close()
+        "open" => s.open()
+        "restore" => {
+            for f in s.last { if !s.files.contains(f) { s.files.push(f.clone()) } }
+            s.open()
+        }
+        "quit" => [Do.Quit]
+        _ => []
+    }
+}

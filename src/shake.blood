@@ -1,0 +1,38 @@
+/// Tells a shake from an ordinary drag: the pointer turns back sideways a few times in a short while.
+namespace dropula
+
+/// How far the pointer has to come back before it counts as a turn, in points.
+priv const STROKE: i64 = 45
+priv const TURNS: u64 = 3
+/// All the turns have to fit in this many milliseconds.
+priv const WINDOW: u64 = 700
+
+pub struct Shake { going: i64, edge: i64, started: bool, turns: Vec<u64> }
+
+pub fn Shake.new() -> Shake { Shake { going: 0, edge: 0, started: false, turns: [] } }
+
+/// True once, when this move completes a shake.
+pub fn Shake.move_to(mut s: Shake, x: i64, ms: u64) -> bool {
+    if !s.started {
+        s.started = true
+        s.edge = x
+        return false
+    }
+    if s.going == 0 {
+        if x - s.edge >= STROKE { s.going = 1; s.edge = x }
+        else if s.edge - x >= STROKE { s.going = -1; s.edge = x }
+        return false
+    }
+    // Still going the same way: the edge follows the pointer.
+    if (x - s.edge) * s.going >= 0 { s.edge = x; return false }
+    if (s.edge - x) * s.going < STROKE { return false }
+    s.going = -s.going
+    s.edge = x
+    let recent: Vec<u64> = []
+    for t in s.turns { if ms - t <= WINDOW { recent.push(t) } }
+    recent.push(ms)
+    s.turns = recent
+    if s.turns.len() < TURNS { return false }
+    s.turns.clear()
+    true
+}

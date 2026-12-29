@@ -1,0 +1,67 @@
+namespace dropula
+
+priv fn drag(mut s: Shelf, xs: Vec<i64>, step: u64, shift: str) -> bool {
+    let shown = false
+    let ms: u64 = 1000
+    let _ = s.on("press")
+    for x in xs {
+        ms += step
+        for d in s.on("move\0$x\0$ms\0$shift") { if d is .Show { shown = true } }
+    }
+    shown
+}
+
+test "a shake opens the shelf" {
+    let s = Shelf.new()
+    assert drag(mut s, [500, 600, 500, 600, 500], 80, "0")
+}
+
+test "an ordinary drag, a small wobble and a slow back and forth do not" {
+    let s = Shelf.new()
+    assert !drag(mut s, [100, 300, 500, 700, 900], 80, "0")
+    assert !drag(mut s, [500, 520, 500, 520, 500, 520, 500], 40, "0")
+    assert !drag(mut s, [500, 600, 500, 600, 500, 600], 600, "0")
+}
+
+test "shift opens it at once, and only once" {
+    let s = Shelf.new()
+    assert drag(mut s, [500], 80, "1")
+    assert !drag(mut s, [510], 80, "1")
+}
+
+test "an unused shelf goes away when the drag ends, a used one stays" {
+    let s = Shelf.new()
+    assert drag(mut s, [500], 80, "1")
+    assert s.on("settle").len() == 2
+    assert drag(mut s, [500], 80, "1")
+    let _ = s.on("add\0/a/one.pdf")
+    assert s.on("settle").is_empty()
+    assert s.files.len() == 1
+}
+
+test "a shelf waiting for a promised file stays" {
+    let s = Shelf.new()
+    assert drag(mut s, [500], 80, "1")
+    let _ = s.on("promise")
+    assert s.on("settle").is_empty()
+}
+
+test "a file is there once, whatever its name, and can be taken off" {
+    let s = Shelf.new()
+    let _ = s.on("add\0/a/one two\n3 è.pdf")
+    assert s.on("add\0/a/one two\n3 è.pdf").is_empty()
+    let _ = s.on("add\0/a/b.png")
+    assert s.files.len() == 2
+    let _ = s.on("remove\0/a/one two\n3 è.pdf")
+    assert s.files.len() == 1 && s.files[0] == "/a/b.png"
+}
+
+test "a closed shelf can be brought back" {
+    let s = Shelf.new()
+    let _ = s.on("add\0/a/b.png")
+    let _ = s.on("close")
+    assert s.files.is_empty()
+    let _ = s.on("close")
+    let _ = s.on("restore")
+    assert s.files.len() == 1
+}

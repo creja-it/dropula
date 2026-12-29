@@ -1,0 +1,20 @@
+{
+  "name": "dropula-video",
+  "private": true,
+  "scripts": {
+    "dev": "remotion studio",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@remotion/cli": "^4.0.552",
+    "@remotion/google-fonts": "^4.0.552",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "remotion": "^4.0.552",
+    "typescript": "^7.1.2"
+  }
+}

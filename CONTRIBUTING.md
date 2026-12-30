@@ -4,7 +4,7 @@ Thanks for looking. Small fixes can go straight to a pull request; for anything 
 
 ## Set up
 
-You need macOS 15+ on Apple Silicon, the Xcode Command Line Tools, and [Blood](https://github.com/anomalyco/blood#get-started) 0.0.26.
+You need macOS 15+ on Apple Silicon, the Xcode Command Line Tools, and [Blood](https://github.com/anomalyco/blood#get-started) 0.0.28.
 
 ```sh
 scripts/test.sh

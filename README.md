@@ -44,7 +44,7 @@ Dropula takes 19 MB (22 MB peak). The other two do more: Perch has clipboard his
 
 ## Build
 
-macOS 15, Blood 0.0.26 and the Xcode Command Line Tools.
+macOS 15, Blood 0.0.28 and the Xcode Command Line Tools.
 
 ```sh
 scripts/bundle.sh && open dist/Dropula.app

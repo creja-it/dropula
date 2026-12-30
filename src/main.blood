@@ -22,7 +22,7 @@ pub fn main() -> u8 {
         Mac.start()
         loop {
             let n = Mac.next(mut room.items.slice_mut(0, ROOM))
-            let event = try { std.text.from_utf8_slice(room.view_of()[0..n])? } catch { _ => "" }
+            let event = try { std.text.from_utf8_slice(room.view_of()[0..n])? } catch { std.Malformed => continue }
             for step in shelf.on(event) {
                 match step {
                     .Draw => Mac.draw(std.bytes.of_str(std.text.join(shelf.files, "\0")))

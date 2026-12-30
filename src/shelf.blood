@@ -40,8 +40,8 @@ pub fn Shelf.on(mut s: Shelf, event: str) -> Vec<Do> {
         // A file is being dragged in some other app: x, milliseconds, and 1 while Shift is held.
         "move" => {
             if part.len() < 4 { return [] }
-            let x = try { std.num.parse_i64(part[1])? } catch { _ => return [] }
-            let ms = try { std.num.parse_u64(part[2])? } catch { _ => return [] }
+            let x = try { std.num.parse_i64(part[1])? } catch { std.Malformed => return [], std.Overflow => return [] }
+            let ms = try { std.num.parse_u64(part[2])? } catch { std.Malformed => return [], std.Overflow => return [] }
             let shaken = s.shake.move_to(x, ms)
             // Shift opens it once; a shake also brings an open shelf to the pointer.
             if !shaken && (part[3] != "1" || s.visible) { return [] }
